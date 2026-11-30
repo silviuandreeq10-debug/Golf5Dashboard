@@ -1,0 +1,23 @@
+{
+  "name": "golf5-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dashboard OBD2 pentru Volkswagen Golf 5",
+  "scripts": {
+    "android:init": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "cordova-plugin-bluetooth-serial": "^0.4.7"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  },
+  "cordova": {
+    "plugins": {
+      "cordova-plugin-bluetooth-serial": {}
+    }
+  }
+}

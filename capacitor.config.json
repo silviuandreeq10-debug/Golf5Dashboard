@@ -1,0 +1,6 @@
+{
+  "appId": "ro.golf5.dashboard",
+  "appName": "Golf 5 Dashboard",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

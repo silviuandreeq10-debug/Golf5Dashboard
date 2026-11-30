@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Dashboard</title>
+<style>
+:root{--bg:#050a14;--ac:#2fb4ff;--tx:#e8eef7;--mut:#7d8aa0;--line:#16233a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:Roboto,'Segoe UI',system-ui,sans-serif;overflow:hidden}
+body.alert{--ac:#ff3030;--line:#3a1616}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 55%,#5a0a0a,#1d0505 55%,#050a14);opacity:0;transition:opacity .9s}
+body.alert::before{opacity:1}
+.app{position:relative;height:100%;display:grid;grid-template-rows:auto auto 1fr;padding:8px 14px;gap:6px}
+.top{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px}
+.top b{font-weight:300;color:var(--tx);font-size:18px}
+.logo{width:30px;height:30px;border:2px solid var(--ac);border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:11px;color:var(--ac);transition:.9s}
+.now{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+.warn{opacity:0;color:#ff6b6b;font-weight:600;transition:.6s}
+body.alert .warn{opacity:1}
+.tabs{display:flex;gap:6px}
+.tabs button.on{border-color:var(--ac);color:var(--ac)}
+button{background:transparent;color:var(--tx);border:1px solid #3a4a63;border-radius:20px;padding:7px 14px;font:inherit;font-size:14px}
+button:active{border-color:var(--ac)}
+main{position:relative;min-height:0}
+.pane{position:absolute;inset:0;overflow:auto}
+.pane:not(.on){visibility:hidden;pointer-events:none}
+#dash{display:grid;grid-template-rows:1fr auto auto;gap:8px}
+.gauges{display:grid;grid-template-columns:.8fr 1.85fr .8fr;align-items:center;gap:4px;min-height:0}
+.g{position:relative;aspect-ratio:1;max-height:100%;margin:auto;width:100%}
+.g svg{width:100%;height:100%}
+.tr,.vl{fill:none;stroke-width:7;stroke-linecap:round}
+.tr{stroke:var(--line);transition:stroke .9s}
+.vl{stroke:var(--ac);transition:stroke .9s;filter:drop-shadow(0 0 6px var(--ac))}
+.big .tr,.big .vl{stroke-width:9}
+.c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.c .n{font-weight:200;line-height:1;font-size:clamp(26px,5vw,62px);font-variant-numeric:tabular-nums}
+.big .c .n{font-size:clamp(70px,15vw,200px)}
+.c .u{color:var(--mut);font-size:clamp(10px,1.5vw,16px);margin-top:3px}
+.c .l{color:var(--ac);font-size:clamp(10px,1.4vw,15px);margin-bottom:3px;transition:.9s}
+.gear{position:absolute;bottom:13%;font-weight:600;font-size:clamp(13px,2.2vw,24px);color:var(--ac);transition:.9s}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.t{border-top:1px solid var(--line);padding-top:6px;transition:border-color .9s}
+.t span,.t small{color:var(--mut);font-size:11px}
+.t b{font-weight:300;font-size:clamp(16px,2.6vw,26px)}
+.row{display:flex;gap:8px;margin-bottom:10px}
+input{flex:1;min-width:0;background:#0b1424;border:1px solid #223350;border-radius:10px;color:var(--tx);padding:9px 11px;font:inherit;font-size:14px}
+.pl{aspect-ratio:16/9;max-width:560px;background:#000;border-radius:10px;overflow:hidden;margin-top:8px}
+.pl iframe{width:100%;height:100%}
+.item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border-radius:10px;margin-bottom:6px;padding:6px}
+.item img{width:72px;height:40px;object-fit:cover;border-radius:6px}
+.hint{color:var(--mut);font-size:13px;margin:6px 0}
+.sum{position:fixed;inset:0;z-index:5;background:rgba(3,7,14,.95);display:none;place-items:center;overflow:auto}
+.sum.on{display:grid}
+.card{width:min(620px,92vw);padding:14px 0}
+.card h2{font-weight:200;font-size:28px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 26px;margin-bottom:22px}
+.grid div{border-top:1px solid #2fb4ff55;padding-top:6px}
+.grid span{display:block;color:var(--mut);font-size:13px}
+.grid b{font-weight:200;font-size:38px}
+.grid small{font-size:15px;color:var(--mut);margin-left:4px}
+@media (orientation:portrait){
+ .gauges{grid-template-columns:1fr 1fr;align-content:center}
+ #gs{grid-column:1/-1;order:-1;max-width:460px}
+ .tiles{grid-template-columns:repeat(3,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div class="logo">VW</div><span class="now" id="now"></span><button id="pp" hidden>⏯</button><span class="warn">Peste 100 km/h</span><b id="clk">--:--</b></div>
+  <div class="tabs"><button data-t="dash" class="on">Dashboard</button><button data-t="mus">Muzică</button><button data-t="con">Conexiune</button></div>
+  <main>
+    <section class="pane on" id="dash">
+      <div class="gauges"><div class="g" id="gb"></div><div class="g big" id="gs"></div><div class="g" id="gr"></div></div>
+      <div class="tiles" id="tiles"></div>
+      <div><button id="end">Încheie cursa</button></div>
+    </section>
+    <section class="pane" id="mus">
+      <div class="row"><input id="yl" placeholder="Link YouTube (melodie sau playlist)"><button id="go">Redă</button></div>
+      <div class="row"><input id="yq" placeholder="Caută muzică"><button id="ys">Caută</button></div>
+      <div id="yres"></div>
+      <div class="pl"><div id="yt"></div></div>
+      <div class="row" style="margin-top:8px"><button id="fav">Salvează la favorite</button></div>
+      <div id="favs"></div>
+    </section>
+    <section class="pane" id="con">
+      <p class="hint" id="st">Neconectat</p>
+      <p class="hint">Asociază scannerul ELM327 din setările Bluetooth ale telefonului (PIN 1234 sau 0000), apoi apasă pe el aici.</p>
+      <div class="row"><button id="scan">Caută dispozitive asociate</button><button id="demo">Mod demo</button></div>
+      <div id="devs"></div>
+      <p class="hint" style="margin-top:18px">Cheie YouTube Data API (doar pentru căutare în aplicație)</p>
+      <div class="row"><input id="key" placeholder="AIza..."><button id="savek">Salvează</button></div>
+    </section>
+  </main>
+</div>
+<div class="sum" id="sum"><div class="card"><h2>Cursă încheiată</h2><div class="grid" id="sg"></div><button id="again">Cursă nouă</button></div></div>
+
+<script>
+const $=id=>document.getElementById(id),R=85,C=2*Math.PI*R,L=C*.75,ls=localStorage;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function gauge(el,label,unit,n,major){let tk='';for(let i=0;i<=n;i++){const a=(135+270*i/n)*Math.PI/180,m=i%major===0,r1=m?64:68,r2=74;tk+=`<line x1="${(100+r1*Math.cos(a)).toFixed(1)}" y1="${(100+r1*Math.sin(a)).toFixed(1)}" x2="${(100+r2*Math.cos(a)).toFixed(1)}" y2="${(100+r2*Math.sin(a)).toFixed(1)}" stroke="${m?'#8fa0ba':'#34445e'}" stroke-width="${m?1.8:1}"/>`}
+el.innerHTML=`<svg viewBox="0 0 200 200"><circle class="tr" cx="100" cy="100" r="${R}" transform="rotate(135 100 100)" stroke-dasharray="${L} ${C}"/><circle class="vl" id="${el.id}v" cx="100" cy="100" r="${R}" transform="rotate(135 100 100)" stroke-dasharray="0 ${C}"/>${tk}</svg><div class="c"><div class="l">${label}</div><div class="n" id="${el.id}n">0</div><div class="u">${unit}</div></div>`}
+gauge($('gb'),'Turbo','bar',15,5);gauge($('gs'),'Viteză','km/h',22,2);gauge($('gr'),'Turație','rpm',10,2);
+$('gs').insertAdjacentHTML('beforeend','<div class="gear" id="gear">N</div>');
+const tl=[['Lichid răcire','tc','°C'],['Aer admisie','ti','°C'],['Sarcină motor','tl','%'],['Pedală','ta','%'],['Tensiune','tv','V'],['Debit aer','tm','g/s']];
+$('tiles').innerHTML=tl.map(t=>`<div class="t"><span>${t[0]}</span><br><b id="${t[1]}">—</b> <small>${t[2]}</small></div>`).join('');
+function arc(id,f,txt){$(id+'v').setAttribute('stroke-dasharray',`${Math.max(0,Math.min(1,f))*L} ${C}`);$(id+'n').textContent=txt}
+
+/* tabs */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t))});
+
+/* data */
+const D={v:0,rpm:0,boost:0,load:0,thr:0,cool:null,iat:null,volt:null,maf:null},X={v:0,rpm:0,boost:0};
+let mode=window.bluetoothSerial?'idle':'demo',S=0;
+const T={dist:0,max:0,maxB:0,maxR:0,t:0,still:0,moving:false,shown:false};
+const G=[[20,135],[40,80],[65,52],[95,36],[130,27],[999,21]];let lastG='N';
+const sched=[[0,0],[4,60],[10,95],[16,135],[26,170],[34,120],[42,70],[50,0],[56,0]];
+function demo(dt){S+=dt;const t=S%56;let tg=0;for(let i=1;i<sched.length;i++)if(t<sched[i][0]){const a=sched[i-1],b=sched[i];tg=a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);break}
+ const d=tg-D.v;D.v+=Math.sign(d)*Math.min(Math.abs(d),(d>0?16:26)*dt);
+ const ld=d>1?Math.min(1,.35+d/45):D.v>1?.18:.08,g=G.find(x=>D.v<x[0])||G[5];
+ D.rpm+=(Math.max(850,D.v*g[1])-D.rpm)*Math.min(1,dt*6);
+ D.boost+=((d>1?Math.min(1.05,ld*1.2*Math.min(1,D.rpm/2000)):D.v>1?.05:0)-D.boost)*Math.min(1,dt*3.5);
+ D.load=ld*100;D.thr=ld>.2?ld*95:D.v>1?8:0;D.cool=90;D.iat=31+ld*14;D.volt=14.1;D.maf=3+ld*60}
+
+/* trip */
+function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function endTrip(){if(!T.moving||T.shown)return;T.shown=true;const avg=T.t>0?T.dist/(T.t/3600):0;
+ $('sg').innerHTML=[['Distanță',T.dist.toFixed(2),'km'],['Viteză maximă',Math.round(T.max),'km/h'],['Viteză medie',Math.round(avg),'km/h'],['Turbo maxim',T.maxB.toFixed(2),'bar'],['Durată',fmt(T.t),'min'],['Turație maximă',Math.round(T.maxR),'rpm']].map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b><small>${r[2]}</small></div>`).join('');
+ $('sum').classList.add('on')}
+$('end').onclick=endTrip;
+$('again').onclick=()=>{Object.assign(T,{dist:0,max:0,maxB:0,maxR:0,t:0,still:0,moving:false,shown:false});$('sum').classList.remove('on')};
+
+/* render loop */
+let last=performance.now(),acc=0;
+function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(mode==='demo')demo(dt);
+ const k=Math.min(1,dt*8);X.v+=(D.v-X.v)*k;X.rpm+=(D.rpm-X.rpm)*k;X.boost+=(D.boost-X.boost)*k;
+ if(D.v>3){T.moving=true;T.still=0}
+ if(T.moving&&!T.shown){T.t+=dt;T.dist+=D.v/3600*dt;T.max=Math.max(T.max,D.v);T.maxB=Math.max(T.maxB,D.boost);T.maxR=Math.max(T.maxR,D.rpm);
+  if(D.v<1){T.still+=dt;if(T.still>(mode==='demo'?5:180))endTrip()}else T.still=0}
+ document.body.classList.toggle('alert',X.v>100);
+ arc('gb',X.boost/1.5,X.boost.toFixed(2));arc('gs',X.v/220,Math.round(X.v));arc('gr',X.rpm/5000,Math.round(X.rpm/10)*10);$('grv').style.stroke=X.rpm>4300?'#ffb020':'';
+ let g='N';if(X.v>5&&X.rpm>0){const r=X.rpm/X.v;let bi=0;G.forEach((x,i)=>{if(Math.abs(x[1]-r)<Math.abs(G[bi][1]-r))bi=i});if(Math.abs(G[bi][1]-r)/G[bi][1]<.14)lastG=bi+1;g=lastG}else lastG='N';$('gear').textContent=g;
+ acc+=dt;if(acc>.25){acc=0;const f=(v,d)=>v==null?'—':v.toFixed(d);
+  $('tc').textContent=f(D.cool,0);$('ti').textContent=f(D.iat,0);$('tl').textContent=f(D.load,0);$('ta').textContent=f(D.thr,0);$('tv').textContent=f(D.volt,1);$('tm').textContent=f(D.maf,1);
+  $('clk').textContent=new Date().toTimeString().slice(0,5)}
+ requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+
+/* ELM327 over Bluetooth (Cordova bluetoothSerial) */
+let conn=false,pend=null,baro=101;
+const status=t=>$('st').textContent=t;
+function send(c,to=1200){return new Promise(r=>{pend=r;bluetoothSerial.write(c+'\r',()=>{},()=>{if(conn){conn=false;lost()}});setTimeout(()=>{if(pend===r){pend=null;r('')}},to)})}
+function bytes(r,pid){const s=r.replace(/SEARCHING\.*/gi,'').replace(/[^0-9A-F]/gi,'').toUpperCase(),i=s.indexOf('41'+pid);if(i<0)return null;const h=s.slice(i+4),o=[];for(let k=0;k+1<h.length&&o.length<4;k+=2)o.push(parseInt(h.substr(k,2),16));return o}
+async function q(p,n=1){const b=bytes(await send('01'+p),p);return b&&b.length>=n?b:null}
+async function poll(){let n=0,b;while(conn){
+ if(b=await q('0D'))D.v=b[0];
+ if(b=await q('0C',2))D.rpm=(b[0]*256+b[1])/4;
+ if(b=await q('0B'))D.boost=Math.max(0,(b[0]-baro)/100);
+ if(b=await q('04'))D.load=b[0]*100/255;
+ if(n%6===0){if(b=await q('05'))D.cool=b[0]-40;if(b=await q('0F'))D.iat=b[0]-40;if(b=await q('42',2))D.volt=(b[0]*256+b[1])/1000;if(b=await q('49')||await q('11'))D.thr=b[0]*100/255;if(b=await q('10',2))D.maf=(b[0]*256+b[1])/100}
+ n++}}
+function lost(){status('Conexiune pierdută');mode='idle';Object.assign(D,{v:0,rpm:0,boost:0,load:0,thr:0});endTrip()}
+function perms(){return new Promise(r=>{const p=window.cordova&&cordova.plugins&&cordova.plugins.permissions;if(!p)return r();p.requestPermissions(['android.permission.BLUETOOTH_CONNECT','android.permission.BLUETOOTH_SCAN'],()=>r(),()=>r())})}
+async function start(mac){await perms();status('Se conectează…');
+ bluetoothSerial.connect(mac,async()=>{ls.mac=mac;conn=true;mode='live';
+  bluetoothSerial.subscribe('>',d=>{if(pend){const r=pend;pend=null;r(d)}},()=>{});
+  for(const c of['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0'])await send(c,2000);
+  await send('0100',8000);const b=await q('33');if(b)baro=b[0];
+  status('Conectat — date reale');poll()},e=>status('Conectarea a eșuat. Verifică scannerul (contact pornit) și asocierea.'))}
+$('scan').onclick=async()=>{if(!window.bluetoothSerial){status('Pluginul Bluetooth Serial nu este disponibil în această versiune.');return}await perms();
+ bluetoothSerial.list(ds=>{$('devs').innerHTML=ds.length?ds.map(d=>`<button class="item" data-m="${esc(d.address)}">${esc(d.name||'Dispozitiv')} <small>${esc(d.address)}</small></button>`).join(''):'<p class="hint">Niciun dispozitiv asociat.</p>'},()=>status('Bluetooth oprit sau permisiune lipsă'))};
+$('devs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)start(b.dataset.m)};
+$('demo').onclick=()=>{mode=mode==='demo'?'idle':'demo';if(mode==='idle')Object.assign(D,{v:0,rpm:0,boost:0,load:0,thr:0});status(mode==='demo'?'Mod demo':'Neconectat')};
+document.addEventListener('deviceready',()=>{window.plugins&&plugins.insomnia&&plugins.insomnia.keepAwake();if(ls.mac&&window.bluetoothSerial)start(ls.mac)});
+if(!window.bluetoothSerial)status('Mod demo — conectarea OBD2 este disponibilă în APK după integrarea pluginului Bluetooth.');
+
+/* YouTube music */
+let P=null,pq=null,cur=null;
+const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);
+window.onYouTubeIframeAPIReady=()=>{const pv={playsinline:1,rel:0};if(/^https?:/.test(location.protocol))pv.origin=location.origin;
+ P=new YT.Player('yt',{width:'100%',height:'100%',playerVars:pv,events:{onReady:()=>{if(pq)play(pq)},onStateChange:()=>{const d=P.getVideoData&&P.getVideoData();$('now').textContent=d&&d.title||'';$('pp').hidden=false}}})};
+function play(o){if(!P||!P.loadVideoById){pq=o;return}pq=null;cur=o;o.k==='l'?P.loadPlaylist({list:o.id,listType:'playlist'}):P.loadVideoById(o.id)}
+function parse(u){const l=u.match(/[?&]list=([\w-]+)/),v=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return l?{k:'l',id:l[1]}:v?{k:'v',id:v[1]}:null}
+$('go').onclick=()=>{const o=parse($('yl').value.trim());if(o)play(o);else $('yres').innerHTML='<p class="hint">Link YouTube invalid.</p>'};
+$('pp').onclick=()=>{if(P)P.getPlayerState()===1?P.pauseVideo():P.playVideo()};
+$('ys').onclick=async()=>{const k=ls.key,q=$('yq').value.trim();if(!q)return;if(!k){$('yres').innerHTML='<p class="hint">Adaugă cheia YouTube în Conexiune sau lipește un link.</p>';return}
+ try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=8&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(k));const j=await r.json();
+  if(!j.items)throw 0;$('yres').innerHTML=j.items.map(i=>`<button class="item" data-id="${esc(i.id.videoId)}"><img src="${esc(i.snippet.thumbnails.default.url)}" alt=""><span>${esc(i.snippet.title)}</span></button>`).join('')}
+ catch(e){$('yres').innerHTML='<p class="hint">Căutarea a eșuat. Verifică cheia și internetul.</p>'}};
+$('yres').onclick=e=>{const b=e.target.closest('[data-id]');if(b)play({k:'v',id:b.dataset.id})};
+$('savek').onclick=()=>{ls.key=$('key').value.trim();status('Cheie salvată')};
+function favs(){try{return JSON.parse(ls.favs||'[]')}catch(e){return[]}}
+function drawFavs(){$('favs').innerHTML=favs().map((f,i)=>`<button class="item" data-f="${i}">${esc(f.title)}</button>`).join('')}
+$('fav').onclick=()=>{if(!cur||!P)return;const d=P.getVideoData();const a=favs();a.push({k:cur.k,id:cur.id,title:(d&&d.title)||cur.id});ls.favs=JSON.stringify(a);drawFavs()};
+$('favs').onclick=e=>{const b=e.target.closest('[data-f]');if(b)play(favs()[b.dataset.f])};
+drawFavs();
+</script>
+</body>
+</html>
